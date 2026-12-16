@@ -1,0 +1,13 @@
+# Gradle / 构建产物
+.gradle/
+build/
+**/build/
+.kotlin/
+*.iml
+.idea/
+
+# 本机配置与签名
+local.properties
+keystore/
+*.jks
+*.keystore
