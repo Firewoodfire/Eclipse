@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -33,12 +34,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.eclipse.toolkit.core.EclipseState
+import com.eclipse.toolkit.core.isNewerVersion
 import io.github.suqi8.coui.kmp.basic.FloatingAccessoryNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarAccessory
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayDialog
 
 /** 覆盖页进入动画时长（毫秒） */
 private const val OVERLAY_ENTER_MS = 360
@@ -84,6 +89,20 @@ fun EclipseApp(
     }
     var coverAnimation by remember { mutableStateOf(prefs.getBoolean("cover_animation", true)) }
     var autoScroll by remember { mutableStateOf(prefs.getBoolean("auto_scroll", true)) }
+
+    // ---- 启动自动检查更新：发现新版本且该版本还没提示过 → 弹出更新日志弹窗 ----
+    var autoUpdatePrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        state.checkUpdate()
+    }
+    LaunchedEffect(state.updateChecked, state.updateInfo) {
+        val info = state.updateInfo
+        if (state.updateChecked && info != null && isNewerVersion(info.version, state.currentVersionName)) {
+            if (prefs.getString("update_prompted_version", null) != info.version) {
+                autoUpdatePrompt = true
+            }
+        }
+    }
 
     // 覆盖页（日志 / 设置）是否处于显示或退场过程中
     val overlayVisible = showLogs || showSettings || showDarkMode || showAppearanceOptions || showHistory || showUpdate
@@ -339,6 +358,43 @@ fun EclipseApp(
                 )
             }
         }
+
+        // ---- 启动自动更新弹窗：显示更新日志，取消 / 确定 两个按钮 ----
+        val release = state.updateInfo
+        if (release != null) {
+            val latestVersion = release.version
+            OverlayDialog(
+                show = autoUpdatePrompt,
+                title = "发现新版本 v$latestVersion",
+                summary = buildString {
+                    append("当前版本 v${state.currentVersionName}，最新版本 v$latestVersion\n\n")
+                    val notes = prettyReleaseNotes(release.notes)
+                    append(if (notes.isEmpty()) "本次更新暂无详细说明。" else notes)
+                },
+                onDismissRequest = {
+                    prefs.edit().putString("update_prompted_version", latestVersion).apply()
+                    autoUpdatePrompt = false
+                },
+            ) {
+                DialogButtonBar(
+                    negative = DialogButtonBarAction(
+                        text = "取消",
+                        onClick = {
+                            prefs.edit().putString("update_prompted_version", latestVersion).apply()
+                            autoUpdatePrompt = false
+                        },
+                    ),
+                    positive = DialogButtonBarAction(
+                        text = "确定",
+                        onClick = {
+                            prefs.edit().putString("update_prompted_version", latestVersion).apply()
+                            autoUpdatePrompt = false
+                            showUpdate = true
+                        },
+                    ),
+                )
+            }
+        }
     }
 
     BackHandler(enabled = showLogs) { showLogs = false }
@@ -372,4 +428,16 @@ private fun OverlayPage(content: @Composable () -> Unit) {
     ) {
         content()
     }
+}
+
+/** 把 GitHub Release 的 Markdown 更新说明整理成弹窗里好读的纯文本 */
+private fun prettyReleaseNotes(raw: String): String {
+    return raw.trim().lines().joinToString("\n") { line ->
+        val t = line.trim()
+        when {
+            t.startsWith("#") -> t.trimStart('#').trim()
+            t.startsWith("- ") || t.startsWith("* ") -> "· " + t.substring(2).trim()
+            else -> line
+        }
+    }.trim()
 }
