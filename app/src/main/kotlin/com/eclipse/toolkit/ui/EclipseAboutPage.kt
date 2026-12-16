@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eclipse.toolkit.R
 import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.DropdownEntry
+import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.HorizontalDivider
 import io.github.suqi8.coui.kmp.basic.Icon
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,6 +61,7 @@ import io.github.suqi8.coui.kmp.blur.TopAppBarGlow
 import io.github.suqi8.coui.kmp.basic.COUIScrollBehavior
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TopAppBar
+import io.github.suqi8.coui.kmp.menu.OverlayContextMenu
 import io.github.suqi8.coui.kmp.utils.SelectedInteractionEffect
 import io.github.suqi8.coui.kmp.utils.couiTouchFeedback
 
@@ -74,6 +77,7 @@ fun EclipseAboutPage(
     coverAnimation: Boolean = true,
     coverActive: Boolean = true,
     topBarBlur: Boolean = true,
+    onOpenUpdate: () -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     val palette = LocalEclipsePalette.current
@@ -111,11 +115,26 @@ fun EclipseAboutPage(
 
 
         // ---- ColorOS 17 风格封面大卡片（Android 13+ 为实时 shader 动画，旧系统用静态封面） ----
-        EclipseCoverCard(
-            versionName = "17.0.2",
-            animate = coverAnimation,
-            active = coverActive,
-        )
+        // 长按封面弹出 COUI 上下文菜单，其中的「软件更新」进入更新页
+        OverlayContextMenu(
+            entries = listOf(
+                DropdownEntry(
+                    items = listOf(
+                        DropdownItem(
+                            text = "软件更新",
+                            summary = "从 GitHub 检查更新",
+                            onClick = onOpenUpdate,
+                        )
+                    )
+                )
+            ),
+        ) {
+            EclipseCoverCard(
+                versionName = "17.0.2",
+                animate = coverAnimation,
+                active = coverActive,
+            )
+        }
 
         Spacer(Modifier.height(14.dp))
 

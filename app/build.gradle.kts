@@ -19,8 +19,8 @@ android {
         applicationId = "com.eclipse.toolkit"
         minSdk = 26
         targetSdk = 37
-        versionCode = 29
-        versionName = "1.28.0"
+        versionCode = 30
+        versionName = "1.29.0"
     }
 
     compileOptions {

@@ -29,12 +29,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.eclipse.toolkit.core.EclipseState
 import io.github.suqi8.coui.kmp.basic.FloatingAccessoryNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarAccessory
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.basic.Scaffold
 import io.github.suqi8.coui.kmp.blur.layerBackdrop
 import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
 
@@ -70,6 +72,7 @@ fun EclipseApp(
     var showDarkMode by rememberSaveable { mutableStateOf(false) }
     var showAppearanceOptions by rememberSaveable { mutableStateOf(false) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
+    var showUpdate by rememberSaveable { mutableStateOf(false) }
 
     // 设置页内是否处于搜索状态（返回键先退出搜索，再关闭设置页）
     var settingsSearching by rememberSaveable { mutableStateOf(false) }
@@ -83,7 +86,7 @@ fun EclipseApp(
     var autoScroll by remember { mutableStateOf(prefs.getBoolean("auto_scroll", true)) }
 
     // 覆盖页（日志 / 设置）是否处于显示或退场过程中
-    val overlayVisible = showLogs || showSettings || showDarkMode || showAppearanceOptions || showHistory
+    val overlayVisible = showLogs || showSettings || showDarkMode || showAppearanceOptions || showHistory || showUpdate
 
     val palette = LocalEclipsePalette.current
     val backdrop = rememberEclipseBackdrop(palette.backgroundMid)
@@ -93,6 +96,12 @@ fun EclipseApp(
         dark = palette.dark,
     )
 
+    // COUI 的 OverlayDialog / OverlayContextMenu 需要外层 Scaffold 作为弹窗宿主
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { _ ->
     Box(modifier = Modifier.fillMaxSize()) {
         // ---- 背景 + 主界面：记录到 backdrop，供底栏取样模糊 ----
         Box(
@@ -127,6 +136,7 @@ fun EclipseApp(
                     coverAnimation = coverAnimation,
                     coverActive = !overlayVisible,
                     topBarBlur = appearanceOptions.topBarBlur,
+                    onOpenUpdate = { showUpdate = true },
                 )
             }
         }
@@ -285,6 +295,28 @@ fun EclipseApp(
             }
         }
 
+        // ---- 软件更新页：从右侧滑入（关于页长按封面 → 软件更新） ----
+        AnimatedVisibility(
+            visible = showUpdate,
+            modifier = Modifier.fillMaxSize(),
+            enter = slideInHorizontally(
+                animationSpec = tween(OVERLAY_ENTER_MS, easing = FastOutSlowInEasing),
+                initialOffsetX = { it },
+            ) + fadeIn(tween(220)),
+            exit = slideOutHorizontally(
+                animationSpec = tween(OVERLAY_EXIT_MS, easing = FastOutSlowInEasing),
+                targetOffsetX = { it },
+            ) + fadeOut(tween(200)),
+        ) {
+            OverlayPage {
+                EclipseUpdatePage(
+                    state = state,
+                    onBack = { showUpdate = false },
+                    onOpenUrl = onOpenUrl,
+                )
+            }
+        }
+
         // ---- 历史记录页：叠在设置页之上，从右侧滑入 ----
         AnimatedVisibility(
             visible = showHistory,
@@ -320,6 +352,8 @@ fun EclipseApp(
     BackHandler(enabled = showDarkMode && !showAppearanceOptions) { showDarkMode = false }
     BackHandler(enabled = showAppearanceOptions) { showAppearanceOptions = false }
     BackHandler(enabled = showHistory) { showHistory = false }
+    BackHandler(enabled = showUpdate) { showUpdate = false }
+    }
 }
 
 /**

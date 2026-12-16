@@ -15,6 +15,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** 设备信息卡展示的数据 */
@@ -36,6 +38,31 @@ data class EclipseHistoryRecord(
     val success: Boolean,
     val detail: String,
 )
+
+/** GitHub Release 返回的最新版本信息 */
+data class EclipseReleaseInfo(
+    val tagName: String,
+    val name: String,
+    val notes: String,
+    val htmlUrl: String,
+    val apkUrl: String?,
+) {
+    val version: String get() = tagName.trim().trimStart('v', 'V')
+}
+
+/** 比较版本号：latest 是否比 current 新（按数字段逐段比较） */
+fun isNewerVersion(latest: String, current: String): Boolean {
+    fun parse(v: String): List<Int> =
+        v.trim().trimStart('v', 'V').split('.', '-', ' ', '+').mapNotNull { it.toIntOrNull() }
+    val a = parse(latest)
+    val b = parse(current)
+    for (i in 0 until maxOf(a.size, b.size)) {
+        val x = a.getOrElse(i) { 0 }
+        val y = b.getOrElse(i) { 0 }
+        if (x != y) return x > y
+    }
+    return false
+}
 
 /** 手机上自动识别到的 Root 管理器 */
 data class RootManagerInfo(
@@ -86,6 +113,95 @@ class EclipseState(
 
     var deviceInfo by mutableStateOf(EclipseDeviceInfo())
         private set
+
+    /** 当前安装的版本名 */
+    val currentVersionName: String by lazy {
+        runCatching {
+            appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+        }.getOrNull().orEmpty().ifEmpty { "1.0.0" }
+    }
+
+    /** 更新检查：是否正在请求 GitHub */
+    var updateChecking by mutableStateOf(false)
+        private set
+
+    /** 更新检查：是否已经检查过一次（无论成功失败） */
+    var updateChecked by mutableStateOf(false)
+        private set
+
+    /** 更新检查：GitHub 上最新的 Release 信息 */
+    var updateInfo by mutableStateOf<EclipseReleaseInfo?>(null)
+        private set
+
+    /** 更新检查：失败原因（为空表示没有出错） */
+    var updateError by mutableStateOf<String?>(null)
+        private set
+
+    /** 从 GitHub Releases 检查最新版本 */
+    fun checkUpdate() {
+        if (updateChecking) return
+        updateChecking = true
+        updateError = null
+        scope.launch(Dispatchers.IO) {
+            var info: EclipseReleaseInfo? = null
+            var error: String? = null
+            try {
+                val conn = (URL("https://api.github.com/repos/Firewoodfire/Eclipse/releases/latest")
+                    .openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "Eclipse-Android")
+                }
+                try {
+                    val code = conn.responseCode
+                    if (code != 200) {
+                        error = "GitHub 返回 HTTP $code"
+                    } else {
+                        val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        val json = JSONObject(text)
+                        val tag = json.optString("tag_name")
+                        val name = json.optString("name").ifEmpty { tag }
+                        val body = json.optString("body")
+                        val html = json.optString("html_url")
+                        var apk: String? = null
+                        val assets = json.optJSONArray("assets")
+                        if (assets != null) {
+                            for (i in 0 until assets.length()) {
+                                val a = assets.getJSONObject(i)
+                                val n = a.optString("name")
+                                if (n.endsWith(".apk", ignoreCase = true)) {
+                                    apk = a.optString("browser_download_url")
+                                    break
+                                }
+                            }
+                        }
+                        if (tag.isEmpty()) {
+                            error = "Release 没有版本号"
+                        } else {
+                            info = EclipseReleaseInfo(
+                                tagName = tag,
+                                name = name,
+                                notes = body,
+                                htmlUrl = html,
+                                apkUrl = apk,
+                            )
+                        }
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (t: Throwable) {
+                error = t.message ?: t.toString()
+            }
+            main.post {
+                updateInfo = info
+                updateError = error
+                updateChecked = true
+                updateChecking = false
+            }
+        }
+    }
 
     /** 自动识别到的已安装 Root 管理器列表 */
     var installedManagers by mutableStateOf<List<RootManagerInfo>>(emptyList())
