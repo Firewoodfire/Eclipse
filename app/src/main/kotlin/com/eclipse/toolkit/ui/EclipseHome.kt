@@ -140,9 +140,9 @@ fun EclipseHome(
             enabled = !state.busy,
             colors = btnColors,
             cornerRadius = 26.dp,
-            // 自定义强调色填充不匹配 COUI 的 Primary/Secondary 材质预设，强制关掉材质层，
-            // 否则会被叠上一层灰暗的 Secondary 材质，按钮看起来发暗发灰。
-            material = ButtonMaterial.None,
+            // Auto 会因自定义强调色不等于 COUI 的 scheme.primary 而误判成 Secondary 灰材质；
+            // 直接指定 Primary，用上和主题 primary 按钮一样的边缘光效 + 触摸光斑。
+            material = ButtonMaterial.Primary,
         ) {
             Text(
                 text = if (state.busy) "正在执行…" else "一键启动",

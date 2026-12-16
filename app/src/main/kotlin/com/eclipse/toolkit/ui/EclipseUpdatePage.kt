@@ -425,7 +425,7 @@ private fun PrimaryButton(
             .height(48.dp),
         enabled = enabled,
         cornerRadius = 24.dp,
-        material = ButtonMaterial.None,
+        material = ButtonMaterial.Primary,
         colors = ButtonDefaults.buttonColors(
             color = Color.White,
             disabledColor = Color.White.copy(alpha = 0.4f),
@@ -453,7 +453,7 @@ private fun SecondaryButton(
             .fillMaxWidth()
             .height(48.dp),
         cornerRadius = 24.dp,
-        material = ButtonMaterial.None,
+        material = ButtonMaterial.Primary,
         colors = ButtonDefaults.buttonColors(
             color = Color.White.copy(alpha = 0.16f),
             disabledColor = Color.White.copy(alpha = 0.08f),
