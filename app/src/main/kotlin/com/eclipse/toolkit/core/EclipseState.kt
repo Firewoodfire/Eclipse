@@ -46,6 +46,7 @@ data class EclipseReleaseInfo(
     val notes: String,
     val htmlUrl: String,
     val apkUrl: String?,
+    val apkSize: Long = 0L,
 ) {
     val version: String get() = tagName.trim().trimStart('v', 'V')
 }
@@ -165,6 +166,7 @@ class EclipseState(
                         val body = json.optString("body")
                         val html = json.optString("html_url")
                         var apk: String? = null
+                        var size = 0L
                         val assets = json.optJSONArray("assets")
                         if (assets != null) {
                             for (i in 0 until assets.length()) {
@@ -172,6 +174,7 @@ class EclipseState(
                                 val n = a.optString("name")
                                 if (n.endsWith(".apk", ignoreCase = true)) {
                                     apk = a.optString("browser_download_url")
+                                    size = a.optLong("size", 0L)
                                     break
                                 }
                             }
@@ -185,6 +188,7 @@ class EclipseState(
                                 notes = body,
                                 htmlUrl = html,
                                 apkUrl = apk,
+                                apkSize = size,
                             )
                         }
                     }

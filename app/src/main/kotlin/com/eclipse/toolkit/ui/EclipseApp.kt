@@ -155,7 +155,6 @@ fun EclipseApp(
                     coverAnimation = coverAnimation,
                     coverActive = !overlayVisible,
                     topBarBlur = appearanceOptions.topBarBlur,
-                    onOpenUpdate = { showUpdate = true },
                 )
             }
         }
@@ -190,6 +189,12 @@ fun EclipseApp(
                     onClick = { page = 1 },
                     icon = EclipseIcons.Info,
                     label = "关于",
+                )
+                FloatingNavigationBarItem(
+                    selected = showUpdate,
+                    onClick = { showUpdate = true },
+                    icon = EclipseIcons.Update,
+                    label = "更新",
                 )
             }
         }
