@@ -10,6 +10,7 @@
     <queries>
         <package android:name="moe.shizuku.manager" />
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.spectrum.xenon" />
     </queries>
 
     <application

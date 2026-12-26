@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
 }
 
-val couiVersion = "2.3.0-4b87ffb-SNAPSHOT"
+val couiVersion = "2.3.0"
 
 android {
     namespace = "com.eclipse.toolkit"
@@ -19,8 +19,8 @@ android {
         applicationId = "com.eclipse.toolkit"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 21
+        versionName = "1.3.8"
     }
 
     compileOptions {
@@ -48,7 +48,9 @@ android {
             signingConfig = if (keystoreFile.exists()) signingConfigs.getByName("release") else null
         }
         debug {
-            signingConfig = if (keystoreFile.exists()) signingConfigs.getByName("release") else null
+            if (keystoreFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

@@ -363,12 +363,13 @@ class EclipseState(
         }
     }
 
-    /** 自动识别手机上已安装的 Root 管理器（KernelSU / KernelSU Next / SukiSU / APatch / Magisk） */
+    /** 自动识别手机上已安装的 Root 管理器（KernelSU / KernelSU Next / SukiSU / XenonSU / APatch / Magisk） */
     private fun detectRootManagers(): List<RootManagerInfo> {
         val candidates = listOf(
             "me.weishu.kernelsu" to "KernelSU",
             "com.rifsxd.ksunext" to "KernelSU Next",
             "com.sukisu.ultra" to "SukiSU Ultra",
+            "com.spectrum.xenon" to "XenonSU",
             "me.bmax.apatch" to "APatch",
             "com.topjohnwu.magisk" to "Magisk",
             "io.github.huskydg.magisk" to "Magisk Delta",
@@ -546,12 +547,17 @@ class EclipseState(
         for (c in cmds) logLine(ShizukuShell.exec(c).trimEnd())
     }
 
+    private fun deployTimerPayload(): Int {
+        val input = appContext.assets.open("timer13")
+        return TimerPayloadPatcher.prepare(input).use { ShizukuShell.deploy(it, BIN) }
+    }
+
     /** 2. 释放 timer 二进制 */
     fun deployTimer() = submit(steps = 1, label = "释放 timer") {
         if (!ensureShizuku()) return@submit
         logLine("")
         logLine("[*] 释放 timer 到 $BIN ...")
-        val rc = appContext.assets.open("timer13").use { ShizukuShell.deploy(it, BIN) }
+        val rc = deployTimerPayload()
         logLine("[+] 释放完成 rc=$rc")
         logLine(ShizukuShell.exec("ls -l $BIN").trimEnd())
     }
@@ -603,7 +609,7 @@ class EclipseState(
         setStep(2, "释放 timer")
         logLine("")
         logLine("[*] 释放 timer 到 $BIN ...")
-        val rc = appContext.assets.open("timer13").use { ShizukuShell.deploy(it, BIN) }
+        val rc = deployTimerPayload()
         logLine("[+] 释放完成 rc=$rc")
         logLine(ShizukuShell.exec("ls -l $BIN").trimEnd())
 
