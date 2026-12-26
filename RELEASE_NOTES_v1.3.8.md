@@ -1,12 +1,12 @@
-# Eclipse v1.3.8
+# Eclipse v1.3.8（PME110 测试版）
 
-## Added
+## 更新内容
 
-- Added an OPPO Find X9s Pro (PME110) runtime profile adjustment for kernel build `gb1d12d482d76`, using the supplied `17.0.2.300` boot image and device log. The adjustment is applied to the existing `timer13` payload only when the device model matches PME110; other devices keep their existing profile values.
-- Kept the existing Find N6 / OnePlus / OPPO profile table in the same `timer13` payload.
+- 在现有 timer13 payload 中加入 OPPO Find X9s Pro（PME110）的测试性参数调整，目标为 ColorOS 17.0.2.300、内核标识 gb1d12d482d76。参数调整仅在设备标识匹配 PME110 时应用。
+- 保留原有 Find N6、OnePlus 与 OPPO 内核 profile，继续使用同一个 timer13，没有拆分出第二个 payload。
+- 更新应用内功能说明，明确设备适配状态、操作流程和提权结果的验证边界。
 
-## Validation
+## 测试与限制
 
-- The profile constants were extracted offline from the supplied boot image.
-- PME110 runtime escalation has not been verified. The package is for device testing; do not treat the static profile as proof of a successful root result.
-- Release build completed with Android lint-vital tasks skipped because the lint artifact could not be downloaded from Google's Maven repository in this environment.
+- PME110 的参数来自所提供 boot image 与运行日志的离线分析；尚未在 Find X9s Pro 真机上验证提权结果。设备或内核 profile 命中不等于提权成功，请以运行日志和设备实际状态为准。
+- 当前测试 APK 使用本地 Android 调试证书签名，无法覆盖安装由原证书签名的旧版。安装前需要先卸载旧版；卸载会清除该应用的数据，请先备份需要保留的内容。

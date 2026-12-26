@@ -63,9 +63,9 @@ import io.github.suqi8.coui.kmp.utils.SelectedInteractionEffect
 import io.github.suqi8.coui.kmp.utils.couiTouchFeedback
 
 /**
- * 第二页：作者信息（COUI「关于此示例」样式）。
+ * 关于页：作者信息、功能说明与操作流程。
  *
- * 顶部是一张 ColorOS 17 风格的方形渐变封面卡，下方是左右对齐的信息行、QQ 头像与应用使用教程。
+ * 顶部是一张 ColorOS 17 风格的方形渐变封面卡，下方是项目入口、作者信息、功能说明和操作流程。
  */
 @Composable
 fun EclipseAboutPage(
@@ -237,7 +237,7 @@ fun EclipseAboutPage(
 
         Spacer(Modifier.height(14.dp))
 
-        // ---- 应用使用教程卡片 ----
+        // ---- 当前功能与适配说明 ----
         Card(
             modifier = Modifier.fillMaxWidth(),
             insideMargin = PaddingValues(0.dp),
@@ -249,14 +249,54 @@ fun EclipseAboutPage(
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Text(
-                    text = "应用使用教程",
+                    text = "功能说明",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.textPrimary,
+                )
+                Spacer(Modifier.height(12.dp))
+                FeatureLine(
+                    title = "临时 KernelSU 流程",
+                    desc = "通过 Shizuku 检查环境、释放 timer13，并尝试执行 late-load 注入。",
+                )
+                FeatureLine(
+                    title = "设备诊断与记录",
+                    desc = "查看设备和内核信息、识别 Root 管理器，运行 ids / leak 检查或默认链 root shell，并回看运行日志与历史结果。",
+                )
+                FeatureLine(
+                    title = "外观与更新",
+                    desc = "调整主题外观，并从 GitHub 检查版本、查看发布说明或获取 APK。",
+                )
+                FeatureLine(
+                    title = "适配范围",
+                    desc = "结果取决于设备、系统版本和内核 profile。PME110 / Find X9s Pro（17.0.2.300，gb1d12d482d76）目前是测试性参数调整，尚未验证真机提权结果。",
+                    last = true,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // ---- 操作流程卡片 ----
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            insideMargin = PaddingValues(0.dp),
+            cornerRadius = 22.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                Text(
+                    text = "操作流程",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = palette.textPrimary,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "按顺序完成以下步骤即可获得临时 root：",
+                    text = "仅在设备与内核配置匹配时尝试；流程完成不等于提权成功，请以运行日志和设备状态为准。",
                     fontSize = 12.sp,
                     color = palette.textSecondary,
                 )
@@ -270,32 +310,26 @@ fun EclipseAboutPage(
                 )
                 TutorialStep(
                     step = "2",
-                    title = "检查环境",
-                    desc = "在主页点击「检查环境」，确认内核版本、当前身份与 tracefs 状态正常。",
+                    title = "运行一键流程",
+                    desc = "在主页点「一键启动」并确认。应用会依次检查环境、释放 timer13、尝试启动 KernelSU；流程结束不代表提权一定成功。",
                     last = false,
                 )
                 TutorialStep(
                     step = "3",
-                    title = "释放 timer",
-                    desc = "点击「释放 timer」，将临时提权程序部署到 /data/local/tmp/timer13。",
+                    title = "查看运行日志",
+                    desc = "点击右下角悬浮球打开「运行日志」查看执行输出；历史记录页可回看结果与耗时。",
                     last = false,
                 )
                 TutorialStep(
                     step = "4",
-                    title = "启动 KernelSU",
-                    desc = "点击「启动 KernelSU」执行 late-load 注入，KernelSU 守护进程会常驻内存。",
+                    title = "按需运行诊断",
+                    desc = "主页「高级诊断」提供 ids、leak 检查和独立的默认链 root shell 路径；请结合输出判断，不要把检测结果当作成功提权证明。",
                     last = false,
                 )
                 TutorialStep(
                     step = "5",
-                    title = "查看运行日志",
-                    desc = "点击右下角悬浮球打开「运行日志」，可复制或清空日志；如需排障，可展开主页的「高级诊断」。",
-                    last = false,
-                )
-                TutorialStep(
-                    step = "6",
-                    title = "注意：重启后失效",
-                    desc = "late-load 属于临时 root，手机重启后失效，需要重新执行步骤 3–4。左下角悬浮球可进入设置，切换外观、暗色风格等。",
+                    title = "临时授权说明",
+                    desc = "只有实际提权成功后才会获得临时 root；重启后失效。左下角悬浮球可进入设置，切换外观、暗色模式等。",
                     last = true,
                 )
             }
@@ -408,6 +442,43 @@ private fun TutorialStep(
             modifier = Modifier
                 .weight(1f)
                 .padding(bottom = if (last) 0.dp else 14.dp),
+        ) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = palette.textPrimary,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = desc,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                color = palette.textSecondary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeatureLine(
+    title: String,
+    desc: String,
+    last: Boolean = false,
+) {
+    val palette = LocalEclipsePalette.current
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Box(
+            modifier = Modifier
+                .padding(top = 7.dp)
+                .size(6.dp)
+                .background(palette.accent, CircleShape),
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = if (last) 0.dp else 12.dp),
         ) {
             Text(
                 text = title,

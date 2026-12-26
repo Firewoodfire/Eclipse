@@ -58,7 +58,7 @@ import io.github.suqi8.coui.kmp.menu.OverlayContextMenu
  * 软件更新页（仿 ColorOS 官方「软件更新」界面）：
  *  - 顶部：圆形返回按钮 + 「软件更新」标题 + 右上角圆形「⋮」菜单（在 GitHub 打开 / 重新检查）；
  *  - 中间：巨大的主版本号 + 应用名 + 「Eclipse · 当前 vX」，整体水平居中；
- *  - 底部玻璃卡片，按状态切换：检测中 / 已是最新版本 / 发现新版本（版本 + 更新说明可折叠 + 立即更新）/ 失败。
+ *  - 底部玻璃卡片，按状态切换：检测中 / 已是最新版本 / 发现新版本（版本 + 更新说明可折叠 + 下载入口）/ 失败。
  */
 @Composable
 fun EclipseUpdatePage(
@@ -327,7 +327,7 @@ fun EclipseUpdatePage(
                         }
                         Spacer(Modifier.height(16.dp))
                         PrimaryButton(
-                            text = "立即更新",
+                            text = if (latest.apkUrl != null) "下载 APK" else "查看发布页",
                             enabled = true,
                             onClick = { onOpenUrl(latest.apkUrl ?: latest.htmlUrl.ifEmpty { REPO_URL }) },
                         )
@@ -348,13 +348,8 @@ fun EclipseUpdatePage(
                         )
                         Spacer(Modifier.height(16.dp))
                         PrimaryButton(
-                            text = "亮点功能",
+                            text = "查看 GitHub 发布页",
                             enabled = true,
-                            onClick = { onOpenUrl(latest.htmlUrl.ifEmpty { REPO_URL }) },
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        SecondaryButton(
-                            text = "查看更新说明",
                             onClick = { onOpenUrl(latest.htmlUrl.ifEmpty { REPO_URL }) },
                         )
                     }
@@ -438,34 +433,6 @@ private fun PrimaryButton(
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color(0xFF101014),
-        )
-    }
-}
-
-@Composable
-private fun SecondaryButton(
-    text: String,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp),
-        cornerRadius = 24.dp,
-        material = ButtonMaterial.Primary,
-        colors = ButtonDefaults.buttonColors(
-            color = Color.White.copy(alpha = 0.16f),
-            disabledColor = Color.White.copy(alpha = 0.08f),
-            contentColor = Color.White,
-            disabledContentColor = Color.White.copy(alpha = 0.5f),
-        ),
-    ) {
-        Text(
-            text = text,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color.White,
         )
     }
 }

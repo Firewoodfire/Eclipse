@@ -304,7 +304,7 @@ fun EclipseHome(
         TopAppBar(
             title = "Eclipse",
             largeTitle = "Eclipse",
-            subtitle = if (state.busy) "正在执行…" else "一加 13 · CVE-2026-98260",
+            subtitle = if (state.busy) "正在执行…" else "临时 KernelSU 启动工具",
             scrollBehavior = scrollBehavior,
             color = Color.Transparent,
             titleColor = palette.textPrimary,
